@@ -1,0 +1,60 @@
+# Librarian
+
+Librarian is a 100% local RAG document assistant for a college expo. It watches `./vault_docs`, stores persistent vectors in `./chroma_db`, uses FastEmbed locally, and calls an OpenAI-compatible llama.cpp/llama.app server at `http://localhost:9931/v1`.
+
+## Run locally
+
+From this directory:
+
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+python -m pip install -r requirements.txt
+mkdir -p vault_docs
+python -m uvicorn main:app --reload --port 8000
+```
+
+Open `http://127.0.0.1:8000`.
+
+For the local LFM/Omini model, start llama.cpp/llama.app separately with its OpenAI-compatible server on port 9931. Set the model explicitly when desired:
+
+```bash
+# PowerShell
+$env:LLAMA_MODEL_ID="your-local-loaded-model-id"
+python -m uvicorn main:app --reload --port 8000
+
+# cmd.exe
+set LLAMA_MODEL_ID=your-local-loaded-model-id
+python -m uvicorn main:app --reload --port 8000
+```
+
+If `LLAMA_MODEL_ID` is unset, Librarian calls `GET http://localhost:9931/v1/models` and automatically uses the first loaded model. No cloud API key is used by the application. `FASTEMBED_MODEL` can override the local embedding model name; the first run may need internet once to cache it, after which the cache can be used offline. If the cache is unavailable, Librarian logs the problem and uses an emergency deterministic vector fallback instead of crashing.
+
+## Airplane Mode 60-second expo test
+
+1. Before airplane mode, install dependencies, start the local LFM/Omini model server on `localhost:9931`, run Librarian once to cache FastEmbed, and place a few PDF/DOCX/TXT/MD/CSV files in `vault_docs`.
+
+1. Confirm `http://localhost:9931/v1/models` returns a loaded model and `http://127.0.0.1:8000/api/health` reports the local service.
+
+1. Turn on Airplane Mode and disable Wi-Fi/Ethernet.
+
+1. Open `http://127.0.0.1:8000`, click **Health check**, confirm the red **OFFLINE — Localhost:9931** badge, and ask a question whose answer is in a document.
+
+1. Click a citation badge to show the proof chunk on the right. Ask an unrelated question and confirm the exact refusal: `Not found in your local vault.`
+
+1. Copy a document into `vault_docs`, click **Re-index vault**, and confirm the file/chunk count and live ingestion logs update without internet.
+
+## API
+
+- `GET /api/health` — local SLM, embedding, and vector status.
+
+- `GET /api/files` — indexed files and chunk counts.
+
+- `GET /api/logs` — ring-buffer ingestion logs.
+
+- `POST /api/reindex` — manual hash-aware re-index.
+
+- `POST /api/clear` — clear the persistent Chroma collection and manifest.
+
+- `POST /api/ask` with `{ "question": "..." }` — grounded answer, refusal flag, score, latency, and source proof.
