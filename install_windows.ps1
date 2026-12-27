@@ -60,7 +60,6 @@ if (-not $SkipDependencyInstall) {
 }
 
 Write-Step "Creating Librarian folders"
-New-Item -ItemType Directory -Force (Join-Path $ProjectRoot "vault_docs") | Out-Null
 New-Item -ItemType Directory -Force (Join-Path $ProjectRoot "models") | Out-Null
 
 if ($DownloadModel) {
@@ -75,6 +74,29 @@ if ($DownloadModel) {
     Write-Step "Downloading $modelFile (the Q4_K_M file is approximately 1.1 GB)"
     & $hfExe download "LiquidAI/LFM3-Omni-2B-GGUF" $modelFile --local-dir (Join-Path $ProjectRoot "models")
     if ($LASTEXITCODE -ne 0) { Fail "The model download failed. Re-run with internet access or download the GGUF manually into .\models." }
+    Set-Content -LiteralPath (Join-Path $ProjectRoot "models\llama-model.txt") -Value $modelFile -NoNewline -Encoding Ascii
+
+    $llamaVersion = "b13731"
+    $llamaArchiveName = "llama-$llamaVersion-bin-win-cpu-x64.zip"
+    $llamaArchive = Join-Path $ProjectRoot "models\$llamaArchiveName"
+    $llamaDirectory = Join-Path $ProjectRoot "models\llama.cpp"
+    $llamaServer = Join-Path $llamaDirectory "llama-server.exe"
+    if (-not (Test-Path $llamaServer)) {
+        Write-Step "Downloading official llama.cpp $llamaVersion Windows CPU build"
+        Invoke-WebRequest `
+            -Uri "https://github.com/ggml-org/llama.cpp/releases/download/$llamaVersion/$llamaArchiveName" `
+            -OutFile $llamaArchive
+        $archiveHash = (Get-FileHash -LiteralPath $llamaArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($archiveHash -ne "39f6c4a3ef813a31f9fab7a39aeead035d79f6e988ec7e0de18d0be23fe82d70") {
+            Remove-Item -LiteralPath $llamaArchive -Force
+            Fail "The llama.cpp archive checksum did not match the official release."
+        }
+        Expand-Archive -LiteralPath $llamaArchive -DestinationPath $llamaDirectory -Force
+        Remove-Item -LiteralPath $llamaArchive -Force
+        if (-not (Test-Path $llamaServer)) { Fail "The llama.cpp archive did not contain llama-server.exe." }
+    } else {
+        Write-Host "llama.cpp CPU server already exists: $llamaServer" -ForegroundColor DarkGray
+    }
 } else {
     Write-Host "Skipping LFM/Omini model download. Use -DownloadModel to download LFM3-Omni-2B-$ModelQuant.gguf." -ForegroundColor Yellow
 }
@@ -85,10 +107,15 @@ if ($LASTEXITCODE -ne 0) { Fail "Python syntax verification failed." }
 
 Write-Step "Installation complete"
 Write-Host "Next steps:" -ForegroundColor Green
-Write-Host "  1. Start llama.cpp on localhost:9931 using LLAMA_CPP_SETUP.md."
-Write-Host "  2. Put PDF, DOCX, TXT, MD, or CSV files in .\vault_docs."
-Write-Host "  3. Run .\start_librarian_windows.bat"
-Write-Host "  4. Open http://127.0.0.1:8000"
+if ($DownloadModel) {
+    Write-Host "  1. Run .\start_llama_windows.bat and leave its window open."
+} else {
+    Write-Host "  1. Start your local llama.cpp server on localhost:9931 using LLAMA_CPP_SETUP.md."
+    Write-Host "     Or run .\install_windows.ps1 -DownloadModel to download the local model and CPU server."
+}
+Write-Host "  2. Run .\start_librarian_windows.bat and open http://127.0.0.1:8000"
+Write-Host "  3. Librarian scans supported documents in your user folder at startup."
+Write-Host "  4. Select an indexed document in the UI to ask about that file only."
 Write-Host ""
 Write-Host "Optional model download command:" -ForegroundColor DarkGray
 Write-Host "  .\install_windows.ps1 -DownloadModel -ModelQuant Q4_K_M" -ForegroundColor DarkGray

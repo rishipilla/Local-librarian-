@@ -75,6 +75,7 @@ def main() -> int:
 
     # Set environment BEFORE importing ingest because ingest reads these at import time.
     os.environ["VAULT_DIR"] = str(vault_dir)
+    os.environ["LIBRARIAN_SCAN_ROOT"] = str(vault_dir)
     os.environ["CHROMA_DIR"] = str(chroma_dir)
     os.environ["CHUNK_SIZE"] = "300"
     os.environ["CHUNK_OVERLAP"] = "40"
