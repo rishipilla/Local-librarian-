@@ -1,25 +1,784 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090c12">
 <title>Librarian — Offline Vault</title>
 <style>
-:root{--bg:#0b0b0b;--panel:#121212;--panel2:#181818;--line:#292929;--red:#e50914;--muted:#969696;--green:#5ee58a;--yellow:#f5c451}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;height:100vh;overflow:hidden}button{border:1px solid var(--line);background:#1d1d1d;color:#fff;border-radius:6px;padding:10px 12px;cursor:pointer;font-weight:700}button:hover{border-color:var(--red);background:#252525}.app{height:100vh;display:grid;grid-template-columns:22% 48% 30%;gap:1px;background:#242424}.panel{background:var(--bg);min-width:0}.left,.right{padding:22px;overflow:auto}.center{display:flex;flex-direction:column;background:#0e0e0e}.brand{font-size:24px;font-weight:850;letter-spacing:-.7px}.brand span{color:var(--red)}.sub{color:var(--muted);font-size:12px;margin:2px 0 22px}.badge{display:inline-flex;align-items:center;gap:7px;border:1px solid #3b2426;background:#201012;color:#ffb7b9;border-radius:20px;padding:7px 10px;font-size:11px;font-weight:800;margin-bottom:22px}.dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}h3{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;color:#aaa;margin:24px 0 10px}.file{padding:10px 0;border-bottom:1px solid #191919}.file-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-meta{font-size:11px;color:var(--muted);margin-top:3px}.actions{display:grid;gap:8px}.actions button:first-child{background:var(--red);border-color:var(--red)}.status{color:var(--muted);font-size:12px;margin-top:10px;min-height:18px}.center-head{padding:22px 28px 16px;border-bottom:1px solid #242424}.center-head h1{margin:0;font-size:18px}.center-head p{color:var(--muted);margin:4px 0 0;font-size:12px}.chat{flex:1;overflow:auto;padding:26px 28px}.empty{height:100%;display:grid;place-items:center;color:#656565;text-align:center}.empty strong{display:block;color:#ccc;font-size:18px;margin-bottom:6px}.msg{max-width:88%;margin-bottom:22px}.msg.user{margin-left:auto;text-align:right}.bubble{display:inline-block;text-align:left;padding:13px 15px;border-radius:10px;background:var(--panel2);white-space:pre-wrap}.user .bubble{background:#381014;border:1px solid #5a1b20}.cite{display:inline-block;color:#ffb7b9;background:#351216;border:1px solid #713039;padding:1px 5px;border-radius:4px;font-size:11px;margin:0 2px;cursor:pointer}.composer{padding:16px 28px 22px;border-top:1px solid #242424;display:flex;gap:8px}.composer input{flex:1;background:#171717;border:1px solid #333;color:#fff;border-radius:7px;padding:13px 14px;outline:none}.composer input:focus{border-color:var(--red)}.composer button{background:var(--red);border-color:var(--red);padding-inline:20px}.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:12px}.metric label{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}.metric b{display:block;font-size:22px;margin-top:4px}.proof{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:12px;min-height:130px;max-height:250px;overflow:auto}.proof-title{color:#ffb7b9;font-weight:800;font-size:12px;margin-bottom:8px}.proof-text{color:#cfcfcf;font-size:12px;white-space:pre-wrap}.logs{background:#080808;border:1px solid var(--line);border-radius:7px;padding:10px;height:240px;overflow:auto;font:11px/1.5 ui-monospace,SFMono-Regular,monospace}.log{margin-bottom:7px}.log time{color:#666}.INFO{color:#9fcca9}.WARNING{color:var(--yellow)}.ERROR{color:#ff6e75}.hint{color:#777;font-size:11px;margin-top:10px}
-</style></head>
-<body><main class="app">
-<aside class="panel left"><div class="brand">LIBRARI<span>AN</span></div><div class="sub">Air-gapped document intelligence</div><div class="badge"><i class="dot"></i> OFFLINE — Localhost:9931</div><h3>Live Vault</h3><div id="files"><div class="status">Waiting for index…</div></div><h3>Controls</h3><div class="actions"><button onclick="reindex()">↻ Re-index vault</button><button onclick="clearCache()">⌫ Clear cache</button><button onclick="health()">⊙ Health check</button></div><div class="status" id="action-status"></div><div class="hint">Watched: ./vault_docs<br>Supported: PDF · DOCX · TXT · MD · CSV</div></aside>
-<section class="panel center"><header class="center-head"><h1>Grounded Chat</h1><p>Answers are generated only from your local vault and must show proof.</p></header><div class="chat" id="chat"><div class="empty"><div><strong>Ask the vault.</strong>Try “What are the attendance requirements?”</div></div></div><form class="composer" onsubmit="ask(event)"><input id="question" autocomplete="off" placeholder="Ask a question about your documents…"><button>Ask</button></form></section>
-<aside class="panel right"><h3 style="margin-top:0">Inspector</h3><div class="metric-grid"><div class="metric"><label>Top similarity</label><b id="score">—</b></div><div class="metric"><label>Latency</label><b id="latency">—</b></div></div><h3>Source proof</h3><div class="proof" id="proof"><div class="proof-title">No answer yet</div><div class="proof-text">Citations and retrieved chunks will appear here.</div></div><h3>Live ingestion logs</h3><div class="logs" id="logs">Connecting…</div></aside></main>
+:root {
+  color-scheme: dark;
+  --bg: #090c12;
+  --panel: rgba(17, 22, 32, .86);
+  --panel-solid: #111620;
+  --panel-raised: #171e2b;
+  --line: rgba(160, 180, 214, .13);
+  --muted: #8c98ab;
+  --text: #eef3fb;
+  --accent: #87a7ff;
+  --accent-2: #b49bff;
+  --mint: #6de0bd;
+  --warn: #f3c878;
+  --danger: #ff8291;
+  --shadow: 0 24px 70px rgba(0, 0, 0, .34);
+}
+* { box-sizing: border-box }
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 9% 12%, rgba(86, 116, 214, .18), transparent 34rem),
+    radial-gradient(ellipse at 90% 86%, rgba(95, 205, 184, .12), transparent 31rem),
+    var(--bg);
+  color: var(--text);
+  font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+button, input { font: inherit }
+button { color: inherit }
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.ambient {
+  position: fixed;
+  z-index: -1;
+  width: 23rem;
+  height: 23rem;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: .16;
+  pointer-events: none;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.ambient-one { top: -12rem; left: 22%; background: #637dff }
+.ambient-two { right: -12rem; bottom: -13rem; background: #56d7b4; animation-delay: -8s }
+.app {
+  display: grid;
+  grid-template-columns: minmax(240px, 285px) minmax(360px, 1fr) minmax(270px, 325px);
+  gap: 14px;
+  width: min(1760px, 100%);
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: 18px;
+}
+.panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(22px);
+}
+.left, .right { overflow: auto; padding: 21px }
+.left { display: flex; flex-direction: column }
+.center { display: flex; min-height: 0; flex-direction: column; overflow: hidden }
+.brand-row { display: flex; align-items: center; gap: 11px }
+.brand-mark {
+  display: grid;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  border: 1px solid rgba(135, 167, 255, .3);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(135, 167, 255, .22), rgba(180, 155, 255, .08));
+  color: #c6d4ff;
+  font-size: 19px;
+}
+.brand { font-size: 20px; font-weight: 850; letter-spacing: -.8px }
+.brand span { color: var(--accent) }
+.sub { margin: 2px 0 20px 50px; color: var(--muted); font-size: 11px }
+.service-badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  margin-bottom: 20px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .035);
+  color: #c3ccda;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .45px;
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 12px currentColor }
+.service-badge[data-state="ready"] .status-dot { background: var(--mint) }
+.service-badge[data-state="offline"] .status-dot { background: var(--danger) }
+.section-head, .section-tools, .center-head, .center-title, .composer, .metric-row, .proof-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.section-head { margin: 0 0 10px }
+h2, h3, p { margin-top: 0 }
+h2 { margin-bottom: 0; font-size: 12px; font-weight: 800; letter-spacing: 1.15px; text-transform: uppercase; color: #c1ccdc }
+h3 { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #b8c3d4 }
+.count-pill {
+  min-width: 25px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+.file-tools { display: grid; gap: 9px; margin-bottom: 12px }
+.search-wrap { position: relative }
+.search-wrap span { position: absolute; top: 8px; left: 11px; color: var(--muted); pointer-events: none }
+.search {
+  width: 100%;
+  height: 35px;
+  padding: 0 11px 0 31px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .18);
+  color: var(--text);
+  font-size: 12px;
+}
+.section-tools { gap: 7px }
+.view-toggle { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: rgba(0, 0, 0, .16) }
+.icon-button, .quiet-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 29px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.icon-button { min-width: 29px; padding: 0 7px }
+.icon-button[aria-pressed="true"], .icon-button:hover, .quiet-button:hover { border-color: var(--line); background: rgba(255, 255, 255, .07); color: var(--text) }
+.quiet-button { gap: 6px; padding: 5px 9px; font-size: 11px }
+.icon-button:active, .quiet-button:active, .action:active { transform: translateY(1px) }
+.file-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  overflow: auto;
+  min-height: 80px;
+  padding: 2px 3px 4px 1px;
+  scrollbar-color: #3a4659 transparent;
+  scrollbar-width: thin;
+}
+.file-list[data-layout="grid"] { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)) }
+.file-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(160, 180, 214, .1);
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  animation: arrive .42s both;
+  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+.file-card.selected { border-color: rgba(135, 167, 255, .62); background: rgba(135, 167, 255, .12); box-shadow: inset 0 0 0 1px rgba(135, 167, 255, .1) }
+.file-card::after {
+  position: absolute;
+  top: -45%;
+  left: -75%;
+  width: 42%;
+  height: 190%;
+  transform: rotate(23deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .06), transparent);
+  content: "";
+  transition: left .5s ease;
+}
+.file-card:hover { transform: translateY(-2px); border-color: rgba(135, 167, 255, .32); background: rgba(135, 167, 255, .055) }
+.file-card:hover::after { left: 135% }
+.file-icon {
+  display: grid;
+  flex: 0 0 37px;
+  width: 37px;
+  height: 39px;
+  place-items: center;
+  border: 1px solid rgba(135, 167, 255, .17);
+  border-radius: 10px;
+  background: rgba(135, 167, 255, .09);
+  color: #bfd0ff;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .35px;
+}
+.file-copy { min-width: 0; flex: 1 }
+.file-name { overflow: hidden; color: #e7edf7; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap }
+.file-meta { margin-top: 3px; color: var(--muted); font-size: 9px }
+.file-list[data-layout="grid"] .file-card { min-height: 100px; flex-direction: column; align-items: flex-start }
+.file-list[data-layout="grid"] .file-icon { width: 42px; height: 43px }
+.file-list[data-layout="grid"] .file-copy { width: 100% }
+.empty-files { grid-column: 1 / -1; padding: 22px 10px; color: var(--muted); font-size: 11px; text-align: center }
+.show-more { grid-column: 1 / -1; justify-self: center; margin: 4px 0 8px }
+.left-spacer { flex: 1; min-height: 12px }
+.vault-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 18px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .13);
+}
+.summary-item span { display: block; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .7px }
+.summary-item b { font-size: 13px }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px }
+.action {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .045);
+  color: #d7dfec;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 750;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.action.primary { grid-column: 1 / -1; border-color: rgba(135, 167, 255, .32); background: linear-gradient(100deg, rgba(105, 135, 232, .24), rgba(180, 155, 255, .12)); color: #e3eaff }
+.action:hover { border-color: rgba(135, 167, 255, .42); background-color: rgba(135, 167, 255, .09) }
+.status { min-height: 18px; margin-top: 8px; color: var(--muted); font-size: 10px }
+.hint { margin: 12px 0 0; color: #758196; font-size: 9px; line-height: 1.7; overflow-wrap: anywhere }
+.center-head { min-height: 70px; padding: 15px 20px; border-bottom: 1px solid var(--line) }
+.center-title { justify-content: flex-start; gap: 11px }
+.live-wave { display: flex; height: 23px; align-items: center; gap: 3px }
+.live-wave i { width: 3px; height: 9px; border-radius: 3px; background: var(--accent); animation: wave 1s ease-in-out infinite alternate }
+.live-wave i:nth-child(2) { height: 16px; animation-delay: .15s }
+.live-wave i:nth-child(3) { height: 11px; animation-delay: .3s }
+.center-head h1 { margin: 0; font-size: 15px; letter-spacing: -.2px }
+.center-head p { margin: 2px 0 0; color: var(--muted); font-size: 10px }
+.chat { flex: 1; overflow: auto; padding: 24px clamp(16px, 4vw, 46px); scrollbar-color: #3a4659 transparent; scrollbar-width: thin }
+.empty-chat { display: grid; height: 100%; min-height: 230px; place-items: center; color: var(--muted); text-align: center }
+.empty-orb {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 15px;
+  place-items: center;
+  border: 1px solid rgba(135, 167, 255, .25);
+  border-radius: 23px;
+  background: radial-gradient(circle at 30% 20%, rgba(135, 167, 255, .22), rgba(180, 155, 255, .07));
+  box-shadow: 0 0 50px rgba(135, 167, 255, .12);
+  color: #d2ddff;
+  font-size: 28px;
+  animation: hover 4s ease-in-out infinite;
+}
+.empty-chat strong { display: block; margin-bottom: 4px; color: #e1e8f4; font-size: 17px }
+.empty-chat p { margin: 0; font-size: 11px }
+.message { max-width: min(88%, 700px); margin: 0 0 18px; animation: arrive .25s ease both }
+.message.user { margin-left: auto; text-align: right }
+.message-label { margin: 0 4px 5px; color: var(--muted); font-size: 9px; letter-spacing: .7px; text-transform: uppercase }
+.bubble { display: inline-block; padding: 12px 15px; border: 1px solid var(--line); border-radius: 15px 15px 15px 5px; background: rgba(255, 255, 255, .055); color: #e7edf6; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere }
+.user .bubble { border-color: rgba(135, 167, 255, .25); border-radius: 15px 15px 5px 15px; background: rgba(106, 133, 220, .16) }
+.citation {
+  display: inline;
+  padding: 1px 5px;
+  border: 1px solid rgba(135, 167, 255, .28);
+  border-radius: 5px;
+  background: rgba(135, 167, 255, .11);
+  color: #c4d2ff;
+  cursor: pointer;
+  font-size: 10px;
+}
+.citation:hover { background: rgba(135, 167, 255, .22) }
+.typing-dots { display: inline-flex; gap: 4px; padding: 4px 2px }
+.typing-dots i { width: 5px; height: 5px; border-radius: 50%; background: #9cb2ef; animation: pulse 1s ease-in-out infinite }
+.typing-dots i:nth-child(2) { animation-delay: .15s }
+.typing-dots i:nth-child(3) { animation-delay: .3s }
+.composer { gap: 9px; padding: 13px 18px 17px; border-top: 1px solid var(--line) }
+.selection-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 18px; border-top: 1px solid var(--line); background: rgba(135, 167, 255, .07); color: #cbd7ff; font-size: 10px }
+.selection-bar[hidden] { display: none }
+.selection-name { min-width: 0; overflow: hidden; font-weight: 750; text-overflow: ellipsis; white-space: nowrap }
+.composer input {
+  min-width: 0;
+  flex: 1;
+  height: 43px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(0, 0, 0, .2);
+  color: var(--text);
+  outline: none;
+  font-size: 12px;
+}
+.composer input:focus { border-color: rgba(135, 167, 255, .58) }
+.send {
+  min-width: 83px;
+  height: 42px;
+  border: 1px solid rgba(135, 167, 255, .34);
+  border-radius: 12px;
+  background: linear-gradient(110deg, #627fe0, #907ce1);
+  color: white;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 800;
+  transition: filter .2s ease, transform .2s ease;
+}
+.send:hover { filter: brightness(1.12); transform: translateY(-1px) }
+.send:disabled, .action:disabled { cursor: wait; opacity: .62 }
+.right > h3 { margin: 0 0 10px }
+.right-section { margin-top: 21px }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.metric {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .018));
+}
+.metric label { display: block; color: var(--muted); font-size: 9px; letter-spacing: .7px; text-transform: uppercase }
+.metric b { display: block; overflow: hidden; margin-top: 4px; font-size: 19px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap }
+.metric b.small-value { font-size: 13px }
+.proof {
+  min-height: 130px;
+  max-height: min(31vh, 300px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(0, 0, 0, .17);
+}
+.proof-title { color: #c7d4ff; font-size: 10px; font-weight: 800; overflow-wrap: anywhere }
+.proof-text { margin-top: 8px; color: #b8c2d1; font-size: 10px; white-space: pre-wrap; overflow-wrap: anywhere }
+.proof-empty { color: var(--muted); font-size: 10px }
+.logs {
+  height: 240px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(0, 0, 0, .2);
+  font: 9px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.log { margin-bottom: 8px; overflow-wrap: anywhere; color: #b9c5d5 }
+.log time { color: #718098 }
+.log.INFO { color: #9adfc7 }
+.log.WARNING { color: var(--warn) }
+.log.ERROR { color: var(--danger) }
+.logs-empty { color: var(--muted) }
+@keyframes arrive { from { opacity: 0; transform: translateY(7px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes hover { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
+@keyframes drift { from { transform: translate3d(-12px, -8px, 0) } to { transform: translate3d(20px, 16px, 0) } }
+@keyframes wave { from { transform: scaleY(.55); opacity: .65 } to { transform: scaleY(1); opacity: 1 } }
+@keyframes pulse { 0%, 70%, 100% { transform: translateY(0); opacity: .48 } 35% { transform: translateY(-4px); opacity: 1 } }
+@media (max-width: 1120px) {
+  .app { grid-template-columns: minmax(215px, 250px) minmax(0, 1fr); padding: 12px }
+  .right { display: none }
+}
+@media (max-width: 700px) {
+  body { overflow: auto }
+  .app { grid-template-columns: 1fr; grid-template-rows: minmax(240px, 40dvh) minmax(400px, 60dvh); height: auto; min-height: 100dvh; padding: 9px; gap: 9px }
+  .left { padding: 15px }
+  .center { min-height: 400px }
+  .file-list { max-height: 24dvh }
+  .left-spacer, .hint { display: none }
+  .vault-summary { margin-bottom: 9px }
+  .actions { grid-template-columns: 1fr 1fr 1fr }
+  .action.primary { grid-column: auto }
+  .chat { padding: 18px 14px }
+  .message { max-width: 95% }
+  .composer { padding: 10px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important }
+}
+</style>
+</head>
+<body>
+<div class="ambient ambient-one" aria-hidden="true"></div>
+<div class="ambient ambient-two" aria-hidden="true"></div>
+<main class="app">
+  <aside class="panel left" aria-label="Vault files and controls">
+    <div class="brand-row"><div class="brand-mark" aria-hidden="true">⌘</div><div class="brand">LIBRARI<span>AN</span></div></div>
+    <div class="sub">Your private, local knowledge space</div>
+    <div class="service-badge" id="service-badge" data-state="checking"><i class="status-dot" aria-hidden="true"></i><span id="service-text">Checking local model…</span></div>
+    <div class="section-head"><h2>Indexed documents</h2><span class="count-pill" id="file-count">0</span></div>
+    <div class="file-tools">
+      <label class="search-wrap"><span aria-hidden="true">⌕</span><input class="search" id="file-search" type="search" placeholder="Find a document…" aria-label="Filter indexed documents"></label>
+      <div class="section-tools">
+        <div class="summary-item"><span id="vault-summary">Your indexed library</span></div>
+        <div class="view-toggle" role="group" aria-label="File layout">
+          <button class="icon-button" id="list-view" type="button" aria-label="List view" aria-pressed="true">☷</button>
+          <button class="icon-button" id="grid-view" type="button" aria-label="Grid view" aria-pressed="false">▦</button>
+        </div>
+      </div>
+    </div>
+    <div class="file-list" id="files" data-layout="list" aria-live="polite"><div class="empty-files">Preparing your document scan…</div></div>
+    <div class="left-spacer"></div>
+    <div class="vault-summary">
+      <div class="summary-item"><span>Documents</span><b id="summary-files">—</b></div>
+      <div class="summary-item"><span>Text chunks</span><b id="summary-chunks">—</b></div>
+      <div class="summary-item"><span>Search mode</span><b>Local</b></div>
+    </div>
+    <h3>Workspace controls</h3>
+    <div class="actions">
+      <button class="action primary" id="reindex-button" type="button">↻ &nbsp;Refresh vault index</button>
+      <button class="action" id="health-button" type="button">◉ &nbsp;Check status</button>
+      <button class="action" id="clear-button" type="button">⌫ &nbsp;Clear index</button>
+    </div>
+    <div class="status" id="action-status" role="status" aria-live="polite"></div>
+    <p class="hint" id="scan-hint">Local scan: your user folder<br>Click a document to ask about only that file.</p>
+  </aside>
+  <section class="panel center" aria-label="Grounded document chat">
+    <header class="center-head">
+      <div class="center-title"><div class="live-wave" aria-hidden="true"><i></i><i></i><i></i></div><div><h1>Ask your library</h1><p>Answers stay grounded in your indexed documents.</p></div></div>
+      <button class="quiet-button" id="refresh-button" type="button" title="Refresh files and logs">⟳ &nbsp;Sync</button>
+    </header>
+    <div class="chat" id="chat" aria-live="polite">
+      <div class="empty-chat"><div><div class="empty-orb" aria-hidden="true">✳</div><strong>Find the signal in your files.</strong><p>Ask a question and explore the sources behind each answer.</p></div></div>
+    </div>
+    <div class="selection-bar" id="selection-bar" hidden><span>Asking about <span class="selection-name" id="selection-name"></span></span><button class="icon-button" id="clear-selection" type="button" aria-label="Search all indexed documents instead">×</button></div>
+    <form class="composer" id="ask-form">
+      <input id="question" autocomplete="off" maxlength="4000" placeholder="Ask a question about your documents…" aria-label="Question">
+      <button class="send" id="send-button" type="submit">Ask <span aria-hidden="true">↗</span></button>
+    </form>
+  </section>
+  <aside class="panel right" aria-label="Answer inspector">
+    <h3>Answer insights</h3>
+    <div class="metric-grid">
+      <div class="metric"><label>Top match</label><b id="score">—</b></div>
+      <div class="metric"><label>Response time</label><b class="small-value" id="latency">—</b></div>
+    </div>
+    <section class="right-section">
+      <div class="proof-head"><h3>Source preview</h3><span class="count-pill" id="source-count">0</span></div>
+      <div class="proof" id="proof"><div class="proof-empty">Ask something to see the retrieved evidence here.</div></div>
+    </section>
+    <section class="right-section">
+      <div class="proof-head"><h3>Local activity</h3><button class="icon-button" id="logs-refresh" type="button" aria-label="Refresh activity log">⟳</button></div>
+      <div class="logs" id="logs" aria-live="polite"><div class="logs-empty">Connecting to local index…</div></div>
+    </section>
+  </aside>
+</main>
 <script>
-const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
-async function api(url,opts){const r=await fetch(url,opts);if(!r.ok)throw Error((await r.text())||r.statusText);return r.json()}
-async function loadFiles(){try{const d=await api('/api/files');$('files').innerHTML=d.files.length?d.files.map(f=>`<div class="file"><div class="file-name">${esc(f.filename)}</div><div class="file-meta">${f.chunks} chunk${f.chunks===1?'':'s'} · ${esc(f.sha256.slice(0,10))}</div></div>`).join(''):'<div class="status">No documents indexed.</div>'}catch(e){$('files').innerHTML='<div class="status">Index unavailable.</div>'}}
-async function loadLogs(){try{const d=await api('/api/logs');$('logs').innerHTML=d.logs.map(x=>`<div class="log ${x.level}"><time>${esc(x.time.slice(11,19))}</time> ${esc(x.level)} ${esc(x.message)}</div>`).join('')||'No logs yet.'}catch(e){$('logs').textContent='Log stream unavailable.'}}
-async function health(){try{const d=await api('/api/health');$('action-status').textContent=d.ok?`Local SLM ready · ${d.vector_chunks} chunks`:`SLM offline · ${d.vector_chunks} chunks`}catch(e){$('action-status').textContent='Health check failed.'}}
-async function reindex(){ $('action-status').textContent='Re-index started…';try{await api('/api/reindex',{method:'POST'});setTimeout(loadFiles,900)}catch(e){$('action-status').textContent='Re-index failed.'}}
-async function clearCache(){if(!confirm('Clear the local vector cache?'))return;try{await api('/api/clear',{method:'POST'});$('action-status').textContent='Cache cleared.';loadFiles()}catch(e){$('action-status').textContent='Clear failed.'}}
-function renderCitations(text){return esc(text).replace(/\[([^\]]+?)\s•\s(p\.\d+)\]/g,'<button class="cite" onclick="findProof(\'$1\',\'$2\')">[$1 • $2]</button>')}
-let lastSources=[];function findProof(file,page){const s=lastSources.find(x=>x.filename===file&&`p.${x.page}`===page)||lastSources.find(x=>x.filename===file);if(s){$('proof').innerHTML=`<div class="proof-title">[${esc(s.filename)} • p.${s.page}] · score ${Number(s.score).toFixed(3)}</div><div class="proof-text">${esc(s.text)}</div>`}}
-async function ask(e){e.preventDefault();const input=$('question'),q=input.value.trim();if(!q)return;const chat=$('chat');if(chat.querySelector('.empty'))chat.innerHTML='';chat.innerHTML+=`<div class="msg user"><div class="bubble">${esc(q)}</div></div>`;input.value='';chat.innerHTML+=`<div class="msg" id="typing"><div class="bubble">Searching local proof…</div></div>`;chat.scrollTop=chat.scrollHeight;try{const d=await api('/api/ask',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({question:q})});$('typing').remove();lastSources=d.sources||[];$('score').textContent=Number(d.best_score||0).toFixed(3);$('latency').textContent=`${d.latency_ms} ms`;chat.innerHTML+=`<div class="msg"><div class="bubble">${renderCitations(d.answer)}</div></div>`;if(lastSources[0])findProof(lastSources[0].filename,`p.${lastSources[0].page}`);chat.scrollTop=chat.scrollHeight}catch(err){$('typing').remove();chat.innerHTML+=`<div class="msg"><div class="bubble">Local assistant unavailable. Start the SLM server and try again.</div></div>`}}
-loadFiles();loadLogs();health();setInterval(()=>{loadFiles();loadLogs()},3000);
-</script></body></html>
+"use strict";
+const $ = id => document.getElementById(id);
+const state = { files: [], sources: [], busy: false, layout: "list", selectedFile: null, visibleFileCount: 100, scanComplete: false };
+
+async function api(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    let message = response.statusText;
+    try {
+      const body = await response.json();
+      message = body.detail || message;
+    } catch {}
+    throw new Error(message || `Request failed (${response.status})`);
+  }
+  return response.json();
+}
+
+function setActionStatus(message) {
+  $("action-status").textContent = message;
+}
+
+function fileType(filename) {
+  const ext = filename.split(".").pop().toLowerCase();
+  return { pdf: "PDF", docx: "DOC", pptx: "PPT", xlsx: "XLS", txt: "TXT", md: "MD", csv: "CSV" }[ext] || ext.slice(0, 4).toUpperCase();
+}
+
+function renderFiles() {
+  const container = $("files");
+  const query = $("file-search").value.trim().toLowerCase();
+  const matches = state.files.filter(file => file.filename.toLowerCase().includes(query));
+  const visibleFiles = matches.slice(0, state.visibleFileCount);
+  $("file-count").textContent = String(state.files.length);
+  $("summary-files").textContent = String(state.files.length);
+  $("summary-chunks").textContent = String(state.files.reduce((sum, file) => sum + Number(file.chunks || 0), 0));
+  $("vault-summary").textContent = query
+    ? `${matches.length} match${matches.length === 1 ? "" : "es"}`
+    : state.scanComplete ? "Your indexed library" : "Scanning user folder…";
+  container.replaceChildren();
+  if (!matches.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-files";
+    empty.textContent = query
+      ? "No files match your search."
+      : state.scanComplete
+        ? "No supported documents were found in the scan folder."
+        : "Scanning for readable documents… Files will appear here as they are indexed.";
+    container.append(empty);
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  visibleFiles.forEach((file, index) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = `file-card${state.selectedFile === file.filename ? " selected" : ""}`;
+    card.setAttribute("aria-pressed", String(state.selectedFile === file.filename));
+    card.setAttribute("aria-label", `Ask about ${file.filename}`);
+    card.addEventListener("click", () => selectFile(state.selectedFile === file.filename ? null : file.filename));
+    card.style.animationDelay = `${Math.min(index * 28, 250)}ms`;
+    const icon = document.createElement("div");
+    icon.className = "file-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = fileType(file.filename);
+    const copy = document.createElement("div");
+    copy.className = "file-copy";
+    const name = document.createElement("div");
+    name.className = "file-name";
+    name.title = file.filename;
+    name.textContent = file.filename;
+    const meta = document.createElement("div");
+    meta.className = "file-meta";
+    const chunks = Number(file.chunks || 0);
+    meta.textContent = `${chunks} chunk${chunks === 1 ? "" : "s"} · ${String(file.sha256 || "").slice(0, 8)}`;
+    copy.append(name, meta);
+    card.append(icon, copy);
+    fragment.append(card);
+  });
+  container.append(fragment);
+  if (visibleFiles.length < matches.length) {
+    const showMore = document.createElement("button");
+    showMore.type = "button";
+    showMore.className = "quiet-button show-more";
+    showMore.textContent = `Show more (${matches.length - visibleFiles.length} remaining)`;
+    showMore.addEventListener("click", () => {
+      state.visibleFileCount += 100;
+      renderFiles();
+    });
+    container.append(showMore);
+  }
+}
+
+async function loadFiles() {
+  try {
+    const data = await api("/api/files");
+    state.files = data.files || [];
+    state.scanComplete = Boolean(data.scan_complete);
+    if (state.selectedFile && !state.files.some(file => file.filename === state.selectedFile)) {
+      selectFile(null);
+    }
+    renderFiles();
+  } catch (error) {
+    $("files").replaceChildren(Object.assign(document.createElement("div"), {
+      className: "empty-files",
+      textContent: `Could not load indexed documents: ${error.message}`
+    }));
+  }
+}
+
+async function loadLogs() {
+  try {
+    const data = await api("/api/logs?limit=80");
+    const container = $("logs");
+    container.replaceChildren();
+    if (!data.logs.length) {
+      const empty = document.createElement("div");
+      empty.className = "logs-empty";
+      empty.textContent = "No local activity yet.";
+      container.append(empty);
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    data.logs.forEach(item => {
+      const line = document.createElement("div");
+      const level = ["INFO", "WARNING", "ERROR"].includes(item.level) ? item.level : "INFO";
+      line.className = `log ${level}`;
+      const time = document.createElement("time");
+      time.textContent = String(item.time || "").slice(11, 19);
+      line.append(time, document.createTextNode(` ${level} ${item.message || ""}`));
+      fragment.append(line);
+    });
+    container.append(fragment);
+  } catch {
+    $("logs").textContent = "Local activity log unavailable.";
+  }
+}
+
+async function health() {
+  try {
+    const data = await api("/api/health");
+    const badge = $("service-badge");
+    const model = data.llama && data.llama.model;
+    badge.dataset.state = data.ok ? "ready" : "offline";
+    $("service-text").textContent = data.ok ? `Local model ready${model ? ` · ${model}` : ""}` : "Local model unavailable";
+    if (data.scan_root) $("scan-hint").textContent = `Local scan: ${data.scan_root} · Supported readable documents only.`;
+    setActionStatus(data.ok
+      ? `Local model ready · ${data.vector_chunks} indexed chunks · embeddings ${data.embedding}`
+      : `Model offline · ${data.vector_chunks} indexed chunks. Start the local model server.`);
+  } catch (error) {
+    $("service-badge").dataset.state = "offline";
+    $("service-text").textContent = "Local service unavailable";
+    setActionStatus(`Health check failed: ${error.message}`);
+  }
+}
+
+async function reindex() {
+  const button = $("reindex-button");
+  button.disabled = true;
+  setActionStatus("Refreshing the local index…");
+  try {
+    const data = await api("/api/reindex", { method: "POST" });
+    setActionStatus(data.message || "Index refresh started.");
+    window.setTimeout(loadFiles, 1200);
+  } catch (error) {
+    setActionStatus(`Index refresh failed: ${error.message}`);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function clearCache() {
+  if (!window.confirm("Clear Librarian's local search index? Your original files will not be deleted.")) return;
+  try {
+    await api("/api/clear", { method: "POST" });
+    setActionStatus("Local index cleared. Refresh the scan to rebuild it.");
+    await loadFiles();
+  } catch (error) {
+    setActionStatus(`Clear failed: ${error.message}`);
+  }
+}
+
+function selectFile(filename) {
+  state.selectedFile = filename;
+  $("selection-bar").hidden = !filename;
+  $("selection-name").textContent = filename || "";
+  renderFiles();
+  if (filename) $("question").focus();
+}
+
+function showProof(source) {
+  if (!source) return;
+  const proof = $("proof");
+  proof.replaceChildren();
+  const title = document.createElement("div");
+  title.className = "proof-title";
+  title.textContent = `[${source.filename} · p.${source.page}] · score ${Number(source.score || 0).toFixed(3)}`;
+  const text = document.createElement("div");
+  text.className = "proof-text";
+  text.textContent = source.text || "";
+  proof.append(title, text);
+}
+
+function appendAnswer(answer) {
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  const citationPattern = /\[([^\]]+?)\s•\s(p\.\d+)\]/g;
+  let cursor = 0;
+  for (const match of answer.matchAll(citationPattern)) {
+    bubble.append(document.createTextNode(answer.slice(cursor, match.index)));
+    const button = document.createElement("button");
+    button.className = "citation";
+    button.type = "button";
+    button.textContent = match[0];
+    button.addEventListener("click", () => {
+      const source = state.sources.find(item => item.filename === match[1] && `p.${item.page}` === match[2])
+        || state.sources.find(item => item.filename === match[1]);
+      showProof(source);
+    });
+    bubble.append(button);
+    cursor = match.index + match[0].length;
+  }
+  bubble.append(document.createTextNode(answer.slice(cursor)));
+  return bubble;
+}
+
+function addMessage(role, content, options = {}) {
+  const chat = $("chat");
+  const empty = chat.querySelector(".empty-chat");
+  if (empty) empty.remove();
+  const message = document.createElement("div");
+  message.className = `message ${role}`;
+  const label = document.createElement("div");
+  label.className = "message-label";
+  label.textContent = role === "user" ? "You" : "Librarian";
+  const bubble = options.loading ? document.createElement("div") : (options.citations ? appendAnswer(content) : Object.assign(document.createElement("div"), { textContent: content }));
+  if (options.loading) {
+    bubble.className = "bubble";
+    bubble.textContent = "Searching local sources";
+    const dots = document.createElement("span");
+    dots.className = "typing-dots";
+    dots.setAttribute("aria-label", "Working");
+    dots.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
+    bubble.append(dots);
+  } else if (!options.citations) {
+    bubble.className = "bubble";
+  }
+  message.append(label, bubble);
+  chat.append(message);
+  chat.scrollTop = chat.scrollHeight;
+  return message;
+}
+
+async function ask(event) {
+  event.preventDefault();
+  const input = $("question");
+  const question = input.value.trim();
+  if (!question || state.busy) return;
+  state.busy = true;
+  $("send-button").disabled = true;
+  addMessage("user", question);
+  input.value = "";
+  const pending = addMessage("assistant", "", { loading: true });
+  const started = performance.now();
+  try {
+    const data = await api("/api/ask", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ question, filename: state.selectedFile })
+    });
+    pending.remove();
+    state.sources = data.sources || [];
+    $("score").textContent = Number(data.best_score || 0).toFixed(3);
+    $("latency").textContent = `${data.latency_ms ?? Math.round(performance.now() - started)} ms`;
+    $("source-count").textContent = String(state.sources.length);
+    addMessage("assistant", data.answer, { citations: true });
+    if (state.sources.length) showProof(state.sources[0]);
+    else $("proof").innerHTML = '<div class="proof-empty">No source chunks were retrieved for this response.</div>';
+  } catch (error) {
+    pending.remove();
+    addMessage("assistant", `The local assistant could not complete the request: ${error.message}`);
+    setActionStatus("Check the local model and index status.");
+  } finally {
+    state.busy = false;
+    $("send-button").disabled = false;
+    input.focus();
+  }
+}
+
+function setLayout(layout) {
+  state.layout = layout;
+  $("files").dataset.layout = layout;
+  $("list-view").setAttribute("aria-pressed", String(layout === "list"));
+  $("grid-view").setAttribute("aria-pressed", String(layout === "grid"));
+}
+
+$("ask-form").addEventListener("submit", ask);
+$("file-search").addEventListener("input", () => {
+  state.visibleFileCount = 100;
+  renderFiles();
+});
+$("list-view").addEventListener("click", () => setLayout("list"));
+$("grid-view").addEventListener("click", () => setLayout("grid"));
+$("clear-selection").addEventListener("click", () => selectFile(null));
+$("reindex-button").addEventListener("click", reindex);
+$("clear-button").addEventListener("click", clearCache);
+$("health-button").addEventListener("click", health);
+$("refresh-button").addEventListener("click", () => { loadFiles(); loadLogs(); health(); });
+$("logs-refresh").addEventListener("click", loadLogs);
+
+loadFiles();
+loadLogs();
+health();
+window.setInterval(() => {
+  if (!document.hidden) loadLogs();
+}, 7000);
+window.setInterval(() => {
+  if (!document.hidden) loadFiles();
+}, 15000);
+</script>
+</body>
+</html>

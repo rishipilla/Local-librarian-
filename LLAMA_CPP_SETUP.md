@@ -8,6 +8,17 @@ Official references:
 - [LFM3-Omni-2B-GGUF model card](https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF)
 - [llama.cpp server API](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
 
+## Recommended Windows setup
+
+The project installer can download a supported GGUF and the checksum-verified llama.cpp CPU server:
+
+```powershell
+.\install_windows.ps1 -DownloadModel -ModelQuant Q4_K_M
+.\start_llama_windows.bat
+```
+
+Leave the model-server window running, then start Librarian with `start_librarian_windows.bat`. The installer records the selected quantization locally so the launcher starts the matching model. These downloads are only needed during setup; inference runs on localhost.
+
 ## 1. Download the GGUF locally
 
 From PowerShell in the Librarian project folder:
@@ -33,11 +44,12 @@ The Q4_K_M file is about 1.1 GB. Substitute your own filename if you already hav
 
 ## 2. Start llama.cpp on port 9931
 
-Use the llama.cpp build that contains `llama.exe` and run:
+Use the project-local model path and run the llama.cpp server:
 
 ```powershell
+$model = (Resolve-Path .\models\LFM3-Omni-2B-Q4_K_M.gguf).Path
 .\llama.exe serve `
-  -m C:\Users\durga\librarian\models\LFM3-Omni-2B-Q4_K_M.gguf `
+  -m $model `
   --host 127.0.0.1 `
   --port 9931 `
   -c 4096 `
@@ -48,8 +60,9 @@ Use the llama.cpp build that contains `llama.exe` and run:
 If your build uses the older `llama-server.exe` entry point, the equivalent command is:
 
 ```powershell
+$model = (Resolve-Path .\models\LFM3-Omni-2B-Q4_K_M.gguf).Path
 .\llama-server.exe `
-  -m C:\Users\durga\librarian\models\LFM3-Omni-2B-Q4_K_M.gguf `
+  -m $model `
   --host 127.0.0.1 `
   --port 9931 `
   -c 4096 `
@@ -57,7 +70,7 @@ If your build uses the older `llama-server.exe` entry point, the equivalent comm
   --temp 0
 ```
 
-Add `-ngl 99` if your GPU is available and you want GPU offload. For a CPU-only demo, omit it. If you want multimodal input, add `--mmproj C:\Users\durga\librarian\models\mmproj-LFM3-Omni-2B-Q8_0.gguf`; Librarian's document RAG only needs text generation.
+Add `-ngl 99` if your GPU is available and you want GPU offload. For a CPU-only demo, omit it. If you want multimodal input, add `--mmproj` with the path to `mmproj-LFM3-Omni-2B-Q8_0.gguf`; Librarian's document RAG only needs text generation.
 
 ## 3. Verify the local API
 
@@ -90,8 +103,8 @@ python -m uvicorn main:app --reload --port 8000
 1. Confirm the model answers once while online.
 2. Turn on Airplane Mode and disable Wi-Fi/Ethernet.
 3. Open `http://127.0.0.1:8000`.
-4. Click **Health check**. The local model should be ready and the UI badge should show `OFFLINE — Localhost:9931`.
-5. Ask a question answerable by a file in `vault_docs`, then click the citation to inspect the proof chunk.
+4. Click **Check status**. The UI should continue to show **Local model ready** while llama.cpp is running locally.
+5. Ask a question answerable by an indexed document under the configured scan root, then click the citation to inspect the proof chunk.
 
 ## Troubleshooting
 
