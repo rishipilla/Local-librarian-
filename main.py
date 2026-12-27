@@ -182,8 +182,7 @@ def reindex() -> dict[str, Any]:
 @app.post("/api/clear")
 def clear() -> dict[str, Any]:
     ingest.clear_cache()
-    threading.Thread(target=ingest.reindex_all, kwargs={"force": True}, daemon=True).start()
-    return {"cleared": True, "reindexing": True}
+    return {"cleared": True, "reindexing": False}
 
 
 @app.post("/api/ask")

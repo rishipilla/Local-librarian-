@@ -1,0 +1,21 @@
+# Python caches and environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime data: generated locally, never commit the vault or vector DB
+chroma_db/
+vault_docs/*
+!vault_docs/sample.txt
+models/
+
+# Local logs and secrets
+*.log
+.env
+.env.*
+!.env.example
+
+# Frontend build output
+gate-ui/dist/
+gate-ui/node_modules/
